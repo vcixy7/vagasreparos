@@ -1,0 +1,21 @@
+rules_version = '2';
+// Regras SEM login (modo atual): quem tem o link do site lê e grava,
+// mas só nos lugares que o quadro usa e com o formato certo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Equipe padrão (técnicos, vagas, áreas)
+    match /config/equipe {
+      allow read: if true;
+      allow write: if request.resource.data.keys().hasOnly(['areas', 'tecnicos'])
+                   && request.resource.data.tecnicos is list
+                   && request.resource.data.areas is list;
+    }
+    // Um documento por dia: dias/2026-12-02
+    match /dias/{dia} {
+      allow read: if true;
+      allow create, update: if dia.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                            && request.resource.data.keys().hasOnly(['tecnicos']);
+      allow delete: if false;
+    }
+  }
+}

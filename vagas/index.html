@@ -1,0 +1,660 @@
+<title>Vagas de Reparo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: quadro de despacho — resumo de vagas por período/área no topo, depois uma linha por técnico com as caixinhas de vaga da manhã e da tarde. */
+:root {
+  --bg: #eef1f0; --sup: #ffffff; --sup2: #f6f8f7; --tx: #17201f; --sub: #45524f; --linha: #d6dddb;
+  --acento: #0c6e69; --acento-tx: #ffffff;
+  --manha: #b26a00; --manha-bg: #fff4e2; --tarde: #3f4fb0; --tarde-bg: #eceefe;
+  --livre: #1d7a43; --livre-bg: #e5f5ea; --cheio: #b3261e; --cheio-bg: #fdeceb; --feito: #586663;
+  --sombra: 0 1px 2px rgba(20,40,38,.06), 0 4px 14px rgba(20,40,38,.05);
+  --area1: #0c6e69; --area2: #9c2f8f;
+  --f-tit: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-tx: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1514; --sup: #172120; --sup2: #1c2827; --tx: #e3ecea; --sub: #b0bfbb; --linha: #2a3836;
+  --acento: #3fb8ae; --acento-tx: #06201e;
+  --manha: #f0a63a; --manha-bg: #2b2210; --tarde: #9ba8ff; --tarde-bg: #1c2040;
+  --livre: #5fd38c; --livre-bg: #14301f; --cheio: #ff8a80; --cheio-bg: #3a1714; --feito: #94a5a1;
+  --sombra: none; --area1: #3fb8ae; --area2: #e58bd9; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1514; --sup: #172120; --sup2: #1c2827; --tx: #e3ecea; --sub: #b0bfbb; --linha: #2a3836;
+  --acento: #3fb8ae; --acento-tx: #06201e;
+  --manha: #f0a63a; --manha-bg: #2b2210; --tarde: #9ba8ff; --tarde-bg: #1c2040;
+  --livre: #5fd38c; --livre-bg: #14301f; --cheio: #ff8a80; --cheio-bg: #3a1714; --feito: #94a5a1;
+  --sombra: none; --area1: #3fb8ae; --area2: #e58bd9; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--tx); font-family: var(--f-tx); font-size: 17px; line-height: 1.45; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 20px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* Cabeçalho */
+.topo { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; justify-content: space-between; }
+.topo h1 { font-family: var(--f-tit); font-weight: 700; font-size: 40px; line-height: 1; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.topo .sub { color: var(--tx); font-size: 17px; font-weight: 600; margin-top: 6px; }
+.navdata { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.btn { border: 1px solid var(--linha); background: var(--sup); border-radius: 8px; padding: 8px 14px; font-size: 16px; font-weight: 600; }
+.btn:hover { border-color: var(--acento); }
+.btn.pri { background: var(--acento); border-color: var(--acento); color: var(--acento-tx); font-weight: 600; }
+.btn.perigo { color: var(--cheio); }
+.btn.perigo.confirmar { background: var(--cheio); border-color: var(--cheio); color: var(--sup); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.navdata input[type=date] { border: 1px solid var(--linha); background: var(--sup); border-radius: 8px; padding: 7px 10px; font-size: 16px; font-weight: 600; }
+.dia-nome { font-weight: 600; min-width: 0; }
+
+.aviso { border: 1px solid var(--manha); background: var(--manha-bg); color: var(--tx); border-radius: 10px; padding: 10px 14px; font-size: 16px; }
+.aviso[data-tipo=erro] { border-color: var(--cheio); background: var(--cheio-bg); }
+
+/* Resumo */
+.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.per { background: var(--sup); border-radius: 12px; box-shadow: var(--sombra); border: 1px solid var(--linha); overflow: hidden; }
+.per-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 16px 10px; border-bottom: 1px solid var(--linha); }
+.per[data-p=manha] .per-cab { background: var(--manha-bg); }
+.per[data-p=tarde] .per-cab { background: var(--tarde-bg); }
+.per-nome { font-family: var(--f-tit); font-size: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.per[data-p=manha] .per-nome { color: var(--manha); }
+.per[data-p=tarde] .per-nome { color: var(--tarde); }
+.per-hora { color: var(--sub); font-size: 15px; }
+.per-total { margin-left: auto; text-align: right; }
+.per-total b { font-family: var(--f-tit); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.per-total span { display: block; font-size: 14px; color: var(--sub); }
+.areas { display: grid; }
+.area-l { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--linha); }
+.area-l:first-child { border-top: 0; }
+.area-tag[data-ai="0"] { color: var(--area1); }
+.area-tag[data-ai="1"] { color: var(--area2); }
+.area-tag { font-family: var(--f-tit); font-weight: 700; font-size: 21px; letter-spacing: .03em; }
+.area-quem { display: block; font-family: var(--f-tx); font-weight: 500; font-size: 14px; color: var(--sub); letter-spacing: 0; }
+.area-livre { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 19px; white-space: nowrap; }
+.area-livre[data-z="1"] { color: var(--cheio); }
+.area-livre small { font-weight: 500; color: var(--sub); }
+
+/* Quadro */
+.quadro { background: var(--sup); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); overflow: hidden; }
+.quadro-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
+.quadro-cab h2 { margin: 0; font-family: var(--f-tit); font-size: 26px; font-weight: 700; letter-spacing: .02em; }
+.quadro-cab .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.grade-cab, .tec { display: grid; grid-template-columns: minmax(200px, 250px) 1fr 1fr; }
+.grade-cab { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--sub); font-weight: 600; background: var(--sup2); border-bottom: 1px solid var(--linha); }
+.grade-cab > div { padding: 8px 16px; }
+.grade-cab .c-m { color: var(--manha); }
+.grade-cab .c-t { color: var(--tarde); }
+.tec { border-bottom: 1px solid var(--linha); }
+.tec:last-child { border-bottom: 0; }
+.tec[data-off="1"] { background: var(--sup2); }
+.tec[data-off="1"] .slots { opacity: .45; }
+.tec-info { padding: 12px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.tec-nome { font-weight: 700; font-size: 21px; }
+.tec-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--sub); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--linha); background: var(--sup); font-size: 14px; color: var(--tx); white-space: nowrap; }
+.chip.area { font-family: var(--f-tit); font-weight: 700; font-size: 15px; letter-spacing: .03em; border-color: var(--acento); color: var(--acento); }
+.chip.folga { border-color: var(--cheio); color: var(--cheio); }
+.ajuste { display: grid; gap: 6px; font-size: 15px; padding-top: 4px; }
+.ajuste label { display: flex; align-items: center; gap: 6px; }
+.ajuste select, .ajuste input[type=number] { border: 1px solid var(--linha); background: var(--sup); border-radius: 6px; padding: 3px 6px; }
+.ajuste input[type=number] { width: 54px; }
+.ajuste .linha { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.per-col { padding: 10px 12px; border-left: 1px solid var(--linha); min-width: 0; }
+.per-col-tit { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; min-height: 36px; }
+.passo { display: inline-flex; align-items: center; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; background: var(--sup); text-transform: none; letter-spacing: 0; }
+.passo button { border: 0; background: transparent; width: 38px; height: 36px; font-size: 24px; font-weight: 600; line-height: 1; color: var(--tx); }
+.passo button:hover:not(:disabled) { background: var(--sup2); color: var(--acento); }
+.passo button:disabled { opacity: .3; cursor: not-allowed; }
+.passo span { min-width: 64px; text-align: center; font-size: 15px; font-weight: 600; color: var(--sub); border-inline: 1px solid var(--linha); padding: 0 8px; line-height: 36px; font-variant-numeric: tabular-nums; }
+.passo span b { color: var(--tx); font-size: 19px; }
+.passo span b[data-mudou="1"] { color: var(--acento); }
+.chave { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; color: var(--sub); cursor: pointer; user-select: none; }
+.chave input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--linha); position: relative; cursor: pointer; margin: 0; transition: background .15s; flex: none; }
+.chave input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--sup); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
+.chave input:checked { background: var(--livre); }
+.chave input:checked::after { left: 18px; }
+.chave input:disabled { opacity: .5; cursor: not-allowed; }
+.sel-area { font-family: var(--f-tit); font-weight: 700; font-size: 15px; letter-spacing: .03em; color: var(--acento); border: 1px solid var(--acento); border-radius: 999px; background: var(--sup); padding: 1px 6px; }
+.per-col[data-p=manha] .per-col-tit { color: var(--manha); }
+.per-col[data-p=tarde] .per-col-tit { color: var(--tarde); }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.slot { border-radius: 8px; display: grid; align-content: start; min-width: 0; overflow: hidden; }
+.slot.vazia { border: 1px dashed var(--livre); background: var(--livre-bg); }
+.slot.ocupada { border: 1px solid var(--cheio); background: var(--cheio-bg); }
+.slot.vazia:hover { border-style: solid; }
+.s-area { justify-self: start; margin: 6px 6px 0; border: 1px solid var(--area-cor, var(--sub)); color: var(--area-cor, var(--sub)); background: var(--sup); border-radius: 999px; padding: 0 8px; font-family: var(--f-tit); font-weight: 700; font-size: 17px; letter-spacing: .03em; line-height: 24px; padding: 0 10px; }
+.s-area:hover:not(:disabled) { background: var(--area-cor, var(--sub)); color: var(--sup); }
+.s-area[data-ai="0"] { --area-cor: var(--area1); }
+.s-area[data-ai="1"] { --area-cor: var(--area2); }
+.s-estado { border: 0; background: transparent; text-align: left; padding: 6px 12px 10px; display: grid; gap: 2px; font-weight: 700; font-size: 19px; min-width: 0; }
+.slot.vazia .s-estado { color: var(--livre); }
+.slot.ocupada .s-estado { color: var(--cheio); }
+.s-estado small { font-weight: 500; color: var(--sub); font-size: 14px; }
+.slot button:disabled { cursor: not-allowed; }
+.s-res { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--cheio); }
+.s-res button { border: 0; background: transparent; font-size: 15px; font-weight: 600; padding: 7px 2px; color: var(--sub); white-space: nowrap; }
+.s-res button + button { border-left: 1px solid var(--cheio); }
+.s-res button:hover:not(:disabled) { color: var(--tx); }
+.s-res button[data-valor="feito"][aria-pressed="true"] { background: var(--livre); color: var(--sup); font-weight: 600; }
+.s-res button[data-valor="nao"][aria-pressed="true"] { background: var(--cheio); color: var(--sup); font-weight: 600; }
+.balanco { font-size: 16px; font-weight: 500; color: var(--sub); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.balanco b { color: var(--tx); }
+.balanco b.ok { color: var(--livre); }
+.balanco b.nok { color: var(--cheio); }
+.tec-livres { font-size: 16px; font-weight: 500; line-height: 1.6; color: var(--sub); font-variant-numeric: tabular-nums; }
+.tec-livres b { color: var(--livre); }
+.tec-livres b[data-z="1"] { color: var(--cheio); }
+.dica { font-size: 15px; color: var(--sub); padding: 10px 16px; margin: 0; }
+.s-cli { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-meta { font-size: 14px; color: var(--sub); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.s-os { font-family: var(--f-num); font-size: 14px; }
+.sem-vaga { font-size: 15px; color: var(--sub); padding: 8px 2px; }
+.vazio { padding: 28px 16px; text-align: center; color: var(--sub); }
+
+/* Modal */
+.fundo { position: fixed; inset: 0; background: rgba(8,16,15,.5); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 20; }
+.modal { background: var(--sup); color: var(--tx); border-radius: 14px; width: min(480px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-cab { padding: 16px 18px 12px; border-bottom: 1px solid var(--linha); }
+.modal-cab h3 { margin: 0; font-family: var(--f-tit); font-size: 28px; font-weight: 700; }
+.modal-cab p { margin: 2px 0 0; color: var(--sub); font-size: 15px; }
+.modal form { padding: 14px 18px 18px; display: grid; gap: 12px; }
+.campo { display: grid; gap: 4px; font-size: 15px; color: var(--sub); }
+.campo input, .campo select, .campo textarea { border: 1px solid var(--linha); background: var(--sup2); border-radius: 8px; padding: 8px 10px; color: var(--tx); font-size: 17px; }
+.campo textarea { resize: vertical; min-height: 64px; }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding-top: 4px; }
+.modal-acoes .dir { display: flex; gap: 8px; margin-left: auto; }
+.eq-lista { display: grid; gap: 8px; }
+.eq-item { display: grid; grid-template-columns: 1fr 92px 64px 64px auto; gap: 6px; align-items: center; }
+.eq-item input, .eq-item select { border: 1px solid var(--linha); background: var(--sup2); border-radius: 6px; padding: 5px 6px; min-width: 0; }
+.eq-rot { display: grid; grid-template-columns: 1fr 92px 64px 64px auto; gap: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--sub); }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--tx); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 16px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
+.toast.ver { opacity: 1; }
+
+@media (max-width: 760px) {
+  .grade-cab { display: none; }
+  .tec { grid-template-columns: 1fr; }
+  .per-col { border-left: 0; border-top: 1px dashed var(--linha); }
+  .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .slot { padding: 8px; }
+  .eq-item, .eq-rot { grid-template-columns: 1fr 72px 48px 48px auto; }
+}
+@media (prefers-reduced-motion: reduce) { .toast, .chave input, .chave input::after { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="topo">
+    <div>
+      <h1>Vagas de Reparo</h1>
+      <div class="sub" id="subtitulo">Marcação de reparos por técnico, manhã e tarde</div>
+    </div>
+    <div class="navdata">
+      <button class="btn" id="btnAnt" aria-label="Dia anterior">‹</button>
+      <input type="date" id="data" aria-label="Dia">
+      <button class="btn" id="btnProx" aria-label="Próximo dia">›</button>
+      <button class="btn" id="btnHoje">Hoje</button>
+      <button class="btn" id="btnTema" aria-label="Alternar modo claro e escuro">Modo escuro</button>
+      <button class="btn" id="btnSair" hidden>Sair</button>
+    </div>
+  </header>
+
+  <div id="avisos"></div>
+
+  <section class="resumo" id="resumo" aria-label="Vagas livres"></section>
+
+  <section class="quadro">
+    <div class="quadro-cab">
+      <div><h2 id="tituloQuadro">Técnicos</h2><div class="balanco" id="balanco"></div></div>
+      <div class="acoes">
+        <button class="btn pri" id="btnCopiar">Copiar vagas livres</button>
+        <button class="btn" id="btnEquipe">Equipe</button>
+      </div>
+    </div>
+    <div id="quadro"><div class="vazio">Carregando a equipe e as marcações…</div></div>
+  </section>
+</div>
+
+<div id="modalRaiz"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PERIODOS = [
+    { id: 'manha', nome: 'Manhã', hora: '08h às 13h' },
+    { id: 'tarde', nome: 'Tarde', hora: 'a partir das 13h' },
+  ];
+
+  // Usado só enquanto a equipe salva não carrega (ou se o armazenamento não estiver disponível).
+  const EQUIPE_PADRAO = {
+    areas: ['V/A', 'L'],
+    tecnicos: [
+      { id: 'isailson', nome: 'Isaílson', turno: '08h', area: 'V/A', manha: 3, tarde: 3 },
+      { id: 'miguel', nome: 'Miguel', turno: '08h', area: 'V/A', manha: 3, tarde: 3 },
+      { id: 'misael', nome: 'Misael', turno: '08h', area: 'V/A', manha: 3, tarde: 3 },
+      { id: 'robson', nome: 'Robson', turno: '08h', area: 'L', manha: 3, tarde: 3 },
+      { id: 'ederson', nome: 'Ederson', turno: '10h às 19h', area: 'V/A', manha: 1, tarde: 3 },
+      { id: 'fernando', nome: 'Fernando', turno: '10h às 19h', area: 'V/A', manha: 1, tarde: 3 },
+      { id: 'rafael', nome: 'Rafael', turno: '10h às 19h', area: 'V/A', manha: 1, tarde: 3 },
+    ],
+  };
+
+  const st = {
+    db: null, podeEscrever: true, dia: hoje(),
+    equipe: EQUIPE_PADRAO, equipeSalva: false,
+    diaCfg: {}, carregado: false, firebase: false,
+    desinscrever: [],
+  };
+
+  function hoje() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function somaDias(iso, n) {
+    const [a, m, d] = iso.split('-').map(Number);
+    const x = new Date(a, m - 1, d + n);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  }
+  function nomeDia(iso) {
+    const [a, m, d] = iso.split('-').map(Number);
+    const txt = new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('ver');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('ver'), 2400);
+  }
+  function aviso(html, tipo) { $('avisos').innerHTML = html ? `<div class="aviso" data-tipo="${tipo || ''}">${html}</div>` : ''; }
+
+  /** Técnico com os ajustes do dia aplicados (trabalha? quantas vagas?). */
+  function tecDoDia(t) {
+    const a = (st.diaCfg.tecnicos || {})[t.id] || {};
+    return {
+      ...t,
+      ativo: a.ativo !== false,
+      manha: Number.isFinite(a.manha) ? a.manha : t.manha,
+      tarde: Number.isFinite(a.tarde) ? a.tarde : t.tarde,
+    };
+  }
+  function tecnicosDoDia() { return st.equipe.tecnicos.map(tecDoDia); }
+  function areaPadrao(t) { return st.equipe.areas.includes(t.area) ? t.area : st.equipe.areas[0]; }
+  /** As vagas do técnico no período. Cada vaga tem a sua área e diz se está ocupada. */
+  function vagasDe(t, per) {
+    const salvas = (((st.diaCfg.tecnicos || {})[t.id] || {}).vagas || {})[per] || {};
+    return Array.from({ length: t[per] }, (_, i) => {
+      const v = salvas['v' + i] || {};
+      return { i, area: st.equipe.areas.includes(v.area) ? v.area : areaPadrao(t), ocupada: v.ocupada === true, resultado: v.ocupada === true && (v.resultado === 'feito' || v.resultado === 'nao') ? v.resultado : null };
+    });
+  }
+  function livres(t, per, area) {
+    if (!t.ativo) return 0;
+    return vagasDe(t, per).filter((v) => !v.ocupada && (!area || v.area === area)).length;
+  }
+  const idxArea = (a) => st.equipe.areas.indexOf(a);
+
+  /* ---------- Renderização ---------- */
+  function render() {
+    $('data').value = st.dia;
+    $('subtitulo').textContent = nomeDia(st.dia) + (st.dia === hoje() ? ' · hoje' : '');
+    const tecs = st.equipe.tecnicos.map(tecDoDia);
+    renderResumo(tecs);
+    renderQuadro(tecs);
+  }
+
+  function renderResumo(tecs) {
+    $('resumo').innerHTML = PERIODOS.map((p) => {
+      const ativos = tecs.filter((t) => t.ativo && t[p.id] > 0);
+      const total = ativos.reduce((s, t) => s + livres(t, p.id), 0);
+      const cap = ativos.reduce((s, t) => s + t[p.id], 0);
+      const linhas = st.equipe.areas.map((ar) => {
+        const liv = ativos.reduce((s, t) => s + livres(t, p.id, ar), 0);
+        const quem = ativos.filter((t) => livres(t, p.id, ar) > 0).map((t) => `${t.nome} ${livres(t, p.id, ar)}`).join(' · ') || 'nenhuma vaga livre';
+        return `<div class="area-l">
+          <div><span class="area-tag" data-ai="${idxArea(ar)}">Área ${esc(ar)}</span><span class="area-quem">${esc(quem)}</span></div>
+          <div class="area-livre" data-z="${liv ? 0 : 1}">${liv} <small>${liv === 1 ? 'livre' : 'livres'}</small></div>
+        </div>`;
+      }).join('');
+      return `<article class="per" data-p="${p.id}">
+        <div class="per-cab">
+          <div><div class="per-nome">${p.nome}</div><div class="per-hora">${p.hora}</div></div>
+          <div class="per-total"><b>${total}</b><span>de ${cap} vagas livres</span></div>
+        </div>
+        <div class="areas">${linhas}</div>
+      </article>`;
+    }).join('');
+  }
+
+  function renderQuadro(tecs) {
+    $('tituloQuadro').textContent = `Técnicos · ${tecs.filter((t) => t.ativo).length} trabalhando`;
+    const todas = tecs.filter((t) => t.ativo).flatMap((t) => PERIODOS.flatMap((p) => vagasDe(t, p.id))).filter((v) => v.ocupada);
+    const feitos = todas.filter((v) => v.resultado === 'feito').length, nao = todas.filter((v) => v.resultado === 'nao').length;
+    $('balanco').innerHTML = todas.length
+      ? `<b>${todas.length}</b> reparo${todas.length === 1 ? '' : 's'} marcado${todas.length === 1 ? '' : 's'} · <b class="ok">${feitos}</b> feito${feitos === 1 ? '' : 's'} · <b class="nok">${nao}</b> não feito${nao === 1 ? '' : 's'} · <b>${todas.length - feitos - nao}</b> sem retorno`
+      : 'Nenhum reparo marcado neste dia';
+    if (!tecs.length) { $('quadro').innerHTML = '<div class="vazio">Nenhum técnico cadastrado. Use o botão Equipe para adicionar.</div>'; return; }
+    const dis = st.podeEscrever ? '' : 'disabled';
+    $('quadro').innerHTML = tecs.map((t) => {
+      const cols = PERIODOS.map((p) => {
+        const vagas = vagasDe(t, p.id);
+        const liv = livres(t, p.id);
+        const base = (st.equipe.tecnicos.find((x) => x.id === t.id) || t)[p.id];
+        const attrs = `data-t="${t.id}" data-per="${p.id}"`;
+        const passo = t.ativo ? `<span class="passo" role="group" aria-label="Vagas de ${esc(t.nome)} na ${p.nome.toLowerCase()}">
+            <button data-passo="-1" ${attrs} aria-label="Remover uma vaga livre" ${!st.podeEscrever || !liv ? 'disabled title="Não há vaga livre para remover"' : ''}>−</button>
+            <span><b data-mudou="${t[p.id] !== base ? 1 : 0}">${t[p.id]}</b> vaga${t[p.id] === 1 ? '' : 's'}</span>
+            <button data-passo="1" ${attrs} aria-label="Adicionar uma vaga" ${!st.podeEscrever || t[p.id] >= 12 ? 'disabled' : ''}>+</button>
+          </span>` : '';
+        const caixas = t.ativo ? vagas.map((v) => `<div class="slot ${v.ocupada ? 'ocupada' : 'vazia'}">
+            <button class="s-area" data-ai="${idxArea(v.area)}" data-area-vaga="${v.i}" ${attrs} ${dis} title="Trocar a área desta vaga" aria-label="Vaga ${v.i + 1}, área ${esc(v.area)}. Trocar área">${esc(v.area)}</button>
+            <button class="s-estado" data-vaga="${v.i}" ${attrs} ${dis}>${v.ocupada ? 'Ocupada' : 'Livre'}<small>${v.ocupada ? 'toque para liberar' : 'toque para ocupar'}</small></button>
+            ${v.ocupada ? `<div class="s-res" role="group" aria-label="Resultado do reparo">
+              <button data-res="${v.i}" data-valor="feito" ${attrs} ${dis} aria-pressed="${v.resultado === 'feito'}">✓ Feito</button>
+              <button data-res="${v.i}" data-valor="nao" ${attrs} ${dis} aria-pressed="${v.resultado === 'nao'}">✗ Não feito</button>
+            </div>` : ''}
+          </div>`).join('') : '';
+        const nada = !caixas ? `<div class="sem-vaga">${t.ativo ? 'Sem vagas neste período' : 'Não trabalha neste dia'}</div>` : '';
+        return `<div class="per-col" data-p="${p.id}"><div class="per-col-tit"><span>${p.nome} · ${liv} livre${liv === 1 ? '' : 's'}</span>${passo}</div><div class="slots">${caixas}${nada}</div></div>`;
+      }).join('');
+      const porArea = st.equipe.areas.map((ar) => {
+        const m = livres(t, 'manha', ar), tt = livres(t, 'tarde', ar);
+        return `${esc(ar)}: <b data-z="${m ? 0 : 1}">${m}</b> manhã · <b data-z="${tt ? 0 : 1}">${tt}</b> tarde`;
+      }).join('<br>');
+      return `<div class="tec" data-off="${t.ativo ? 0 : 1}">
+        <div class="tec-info">
+          <div class="tec-nome">${esc(t.nome)}</div>
+          <label class="chave"><input type="checkbox" data-aj="ativo" data-t="${t.id}" ${t.ativo ? 'checked' : ''} ${dis}> ${t.ativo ? 'Trabalha neste dia' : 'Não trabalha neste dia'}</label>
+          <div class="tec-meta"><span>${esc(t.turno)}</span></div>
+          ${t.ativo ? `<div class="tec-livres">Livres por área<br>${porArea}</div>` : ''}
+        </div>${cols}</div>`;
+    }).join('');
+  }
+
+  /* ---------- Modais ---------- */
+  function fecharModal() { $('modalRaiz').innerHTML = ''; }
+  function abrirModal(html, aoMontar) {
+    $('modalRaiz').innerHTML = `<div class="fundo" id="fundo"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+    $('fundo').addEventListener('click', (e) => { if (e.target.id === 'fundo') fecharModal(); });
+    aoMontar && aoMontar();
+    const f = $('modalRaiz').querySelector('input, select, textarea'); f && f.focus();
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharModal(); });
+
+  function modalEquipe() {
+    const linha = (t) => `<div class="eq-item" data-id="${esc(t.id)}">
+      <input data-c="nome" value="${esc(t.nome)}" aria-label="Nome" required>
+      <input data-c="turno" value="${esc(t.turno)}" aria-label="Horário">
+      <input data-c="manha" type="number" min="0" max="12" value="${t.manha}" aria-label="Vagas manhã">
+      <input data-c="tarde" type="number" min="0" max="12" value="${t.tarde}" aria-label="Vagas tarde">
+      <select data-c="area" aria-label="Área">${st.equipe.areas.map((a) => `<option ${a === t.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+    </div>`;
+    abrirModal(`
+      <div class="modal-cab"><h3>Equipe</h3><p>Valores padrão de todos os dias. Para mudar só um dia, use o − e + e a chave no quadro. Deixe o nome vazio para remover.</p></div>
+      <form id="fEquipe">
+        <div class="eq-rot"><span>Nome</span><span>Horário</span><span>Manhã</span><span>Tarde</span><span>Área</span></div>
+        <div class="eq-lista" id="eqLista">${st.equipe.tecnicos.map(linha).join('')}</div>
+        <button type="button" class="btn" id="btnAddTec">+ Adicionar técnico</button>
+        <label class="campo">Áreas (separadas por vírgula)<input id="fAreas" value="${esc(st.equipe.areas.join(', '))}"></label>
+        <div class="modal-acoes"><div class="dir"><button type="button" class="btn" id="btnCancelar">Cancelar</button><button class="btn pri" ${st.podeEscrever ? '' : 'disabled'}>Salvar equipe</button></div></div>
+      </form>`, () => {
+      $('btnCancelar').onclick = fecharModal;
+      $('btnAddTec').onclick = () => {
+        $('eqLista').insertAdjacentHTML('beforeend', linha({ id: '', nome: '', turno: '08h', manha: 3, tarde: 3, area: st.equipe.areas[0] }));
+        $('eqLista').lastElementChild.querySelector('input').focus();
+      };
+      $('fEquipe').onsubmit = async (e) => {
+        e.preventDefault();
+        const areas = $('fAreas').value.split(',').map((s) => s.trim()).filter(Boolean);
+        if (!areas.length) { toast('Informe pelo menos uma área'); return; }
+        const usados = new Set();
+        const tecnicos = [...$('eqLista').children].map((el) => {
+          const v = (c) => el.querySelector(`[data-c="${c}"]`).value.trim();
+          const nome = v('nome');
+          if (!nome) return null;
+          let id = el.dataset.id || nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tec';
+          while (usados.has(id)) id += '-2';
+          usados.add(id);
+          const area = areas.includes(v('area')) ? v('area') : areas[0];
+          return { id, nome, turno: v('turno'), area, manha: Math.max(0, parseInt(v('manha'), 10) || 0), tarde: Math.max(0, parseInt(v('tarde'), 10) || 0) };
+        }).filter(Boolean);
+        await salvar(() => st.db.doc('config/equipe').set({ areas, tecnicos }), 'Equipe salva');
+        fecharModal();
+      };
+    });
+  }
+
+  /* ---------- Gravação ---------- */
+  async function salvar(fn, ok) {
+    if (!st.db) { toast('Não dá para salvar: entre com a sua conta primeiro.'); return false; }
+    try { await fn(); if (ok) toast(ok); return true; }
+    catch (e) {
+      if (e && e.code === 'invalid_argument' && st.podeEscrever) { st.podeEscrever = false; render(); }
+      toast(e && e.code === 'quota_exceeded' ? 'Espaço de armazenamento cheio. Apague marcações antigas.'
+        : e && e.code === 'permission-denied' ? 'Esta conta não tem permissão para salvar.' : 'Não foi possível salvar. Tente de novo.');
+      return false;
+    }
+  }
+  function mesclar(alvo, parcial) {
+    for (const [k, v] of Object.entries(parcial)) {
+      if (v && typeof v === 'object' && !Array.isArray(v)) alvo[k] = mesclar(alvo[k] && typeof alvo[k] === 'object' ? alvo[k] : {}, v);
+      else alvo[k] = v;
+    }
+    return alvo;
+  }
+  /** Grava só o pedaço que mudou no dia (as gravações saem uma de cada vez). */
+  let fila = Promise.resolve();
+  function gravarTec(tid, parcial) {
+    const doc = { tecnicos: { [tid]: parcial } };
+    st.diaCfg = mesclar(JSON.parse(JSON.stringify(st.diaCfg || {})), doc);
+    render();
+    const dia = st.dia;
+    fila = fila.then(() => salvar(async () => {
+      const ref = st.db.doc('dias/' + dia);
+      if (st.firebase) return ref.set(doc, { merge: true });
+      const snap = await ref.get();
+      return snap.exists ? ref.update(doc) : ref.set(doc);
+    }));
+    return fila;
+  }
+  const acharTec = (id) => tecnicosDoDia().find((x) => x.id === id);
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-t]');
+    if (!b || b.disabled || !st.podeEscrever) return;
+    const t = acharTec(b.dataset.t), per = b.dataset.per;
+    if (!t || !per) return;
+    const vagas = vagasDe(t, per);
+    if (b.dataset.vaga !== undefined) {
+      const v = vagas[+b.dataset.vaga];
+      gravarTec(t.id, { vagas: { [per]: { ['v' + v.i]: { area: v.area, ocupada: !v.ocupada, resultado: null } } } });
+    } else if (b.dataset.areaVaga !== undefined) {
+      const v = vagas[+b.dataset.areaVaga];
+      const areas = st.equipe.areas;
+      const prox = areas[(areas.indexOf(v.area) + 1) % areas.length];
+      gravarTec(t.id, { vagas: { [per]: { ['v' + v.i]: { area: prox, ocupada: v.ocupada, resultado: v.resultado } } } });
+    } else if (b.dataset.res !== undefined) {
+      const v = vagas[+b.dataset.res];
+      const novo = v.resultado === b.dataset.valor ? null : b.dataset.valor;
+      gravarTec(t.id, { vagas: { [per]: { ['v' + v.i]: { area: v.area, ocupada: true, resultado: novo } } } });
+    } else if (b.dataset.passo === '1') {
+      const n = t[per];
+      if (n >= 12) return;
+      gravarTec(t.id, { [per]: n + 1, vagas: { [per]: { ['v' + n]: { area: areaPadrao(t), ocupada: false, resultado: null } } } });
+    } else if (b.dataset.passo === '-1') {
+      // Remove a última vaga livre e "puxa" as seguintes para o lugar dela.
+      let j = -1;
+      for (let i = vagas.length - 1; i >= 0; i--) if (!vagas[i].ocupada) { j = i; break; }
+      if (j < 0) return;
+      const resto = vagas.filter((v) => v.i !== j);
+      const mov = {};
+      for (let k = j; k < resto.length; k++) mov['v' + k] = { area: resto[k].area, ocupada: resto[k].ocupada, resultado: resto[k].resultado };
+      // Só manda as vagas que mudaram de lugar. Um grupo vazio no Firestore apagaria
+      // a situação de todas as vagas do período (e as ocupadas voltariam a ficar livres).
+      const parcial = { [per]: vagas.length - 1 };
+      if (Object.keys(mov).length) parcial.vagas = { [per]: mov };
+      gravarTec(t.id, parcial);
+    }
+  });
+  $('quadro').addEventListener('change', (e) => {
+    const el = e.target.closest('[data-aj="ativo"]');
+    if (el) gravarTec(el.dataset.t, { ativo: el.checked });
+  });
+  $('btnEquipe').onclick = modalEquipe;
+
+  /* ---------- Modo claro / escuro (fica lembrado neste navegador) ---------- */
+  const raiz = document.documentElement;
+  const temaAtual = () => raiz.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  function aplicarTema(t) {
+    if (t) raiz.dataset.theme = t;
+    $('btnTema').textContent = temaAtual() === 'dark' ? 'Modo claro' : 'Modo escuro';
+  }
+  $('btnTema').onclick = () => {
+    const novo = temaAtual() === 'dark' ? 'light' : 'dark';
+    aplicarTema(novo);
+    try { localStorage.setItem('vagas-tema', novo); } catch {}
+  };
+  try { aplicarTema(localStorage.getItem('vagas-tema')); } catch { aplicarTema(null); }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => aplicarTema(null));
+  $('btnHoje').onclick = () => irPara(hoje());
+  $('btnAnt').onclick = () => irPara(somaDias(st.dia, -1));
+  $('btnProx').onclick = () => irPara(somaDias(st.dia, 1));
+  $('data').onchange = () => $('data').value && irPara($('data').value);
+  /** Mensagem no modelo do grupo:
+   *  Terça-feira 01.12.2026
+   *
+   *  Manhã: (1) V e A
+   *  Tarde: (9) V e A (5) L */
+  function mensagemVagas() {
+    const [a, m, d] = st.dia.split('-').map(Number);
+    const sem = new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long' });
+    const cab = `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${a}`;
+    const tecs = tecnicosDoDia().filter((t) => t.ativo);
+    const nomeArea = (ar) => ar.split('/').map((x) => x.trim()).join(' e ');
+    const linhas = PERIODOS.map((p) => {
+      const partes = st.equipe.areas
+        .map((ar) => [ar, tecs.reduce((s, t) => s + livres(t, p.id, ar), 0)])
+        .filter(([, n]) => n > 0)
+        .map(([ar, n]) => `(${n}) ${nomeArea(ar)}`);
+      return `${p.nome}: ${partes.length ? partes.join(' ') : '(0)'}`;
+    });
+    return [cab, '', ...linhas].join('\n');
+  }
+  $('btnCopiar').onclick = () => {
+    const texto = mensagemVagas();
+    navigator.clipboard.writeText(texto).then(() => toast('Mensagem de vagas copiada'), () => {
+      abrirModal(`<div class="modal-cab"><h3>Mensagem de vagas</h3><p>Selecione e copie o texto.</p></div><form><textarea class="campo" style="width:100%;min-height:160px" readonly id="txtCopia">${esc(texto)}</textarea><div class="modal-acoes"><div class="dir"><button type="button" class="btn" id="btnCancelar">Fechar</button></div></div></form>`, () => { $('btnCancelar').onclick = fecharModal; $('txtCopia').select(); });
+    });
+  };
+
+  /* ---------- Dados ao vivo ---------- */
+  function irPara(dia) {
+    if (dia === st.dia && st.carregado) return;
+    st.dia = dia; st.diaCfg = {};
+    render();
+    assinarDia();
+  }
+
+  function assinarDia() {
+    st.desinscrever.forEach((f) => f()); st.desinscrever = [];
+    if (!st.db) return;
+    const dia = st.dia;
+    let confirmado = false;
+    const timer = setTimeout(() => { if (!confirmado) aviso('As vagas ainda não carregaram. Confira a conexão; os números podem estar desatualizados.'); }, 10000);
+    st.desinscrever.push(() => clearTimeout(timer));
+    st.desinscrever.push(st.db.doc('dias/' + dia).onSnapshot((snap) => {
+      if (dia !== st.dia) return;
+      st.diaCfg = snap.exists ? snap.data() : {};
+      if (!snap.metadata.fromCache && !confirmado) { confirmado = true; clearTimeout(timer); aviso(''); }
+      st.carregado = true;
+      render();
+    }, () => aviso('Não foi possível carregar as vagas deste dia. Recarregue a página.', 'erro')));
+  }
+
+  /** Liga a página a um banco (claude.ai ou Firebase) e começa a ouvir as mudanças. */
+  function conectar(db) {
+    st.db = db;
+    st.paraEquipe = db.doc('config/equipe').onSnapshot((snap) => {
+      if (snap.exists) {
+        const d = snap.data();
+        st.equipe = { areas: d.areas?.length ? d.areas : EQUIPE_PADRAO.areas, tecnicos: d.tecnicos || [] };
+        st.equipeSalva = true;
+      }
+      render();
+    }, (e) => { if (e && e.code === 'permission-denied') aviso('Esta conta não tem permissão para ver as vagas. Peça ao administrador para liberar o seu e-mail.', 'erro'); });
+    assinarDia();
+  }
+  function desconectar() {
+    st.paraEquipe && st.paraEquipe(); st.paraEquipe = null;
+    st.desinscrever.forEach((f) => f()); st.desinscrever = [];
+    st.db = null; st.diaCfg = {};
+  }
+
+  /* ---------- Firebase (quando a página está hospedada no Firebase) ---------- */
+  function telaLogin(auth, erro) {
+    $('modalRaiz').innerHTML = `<div class="fundo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="tLogin">
+      <div class="modal-cab"><h3 id="tLogin">Entrar</h3><p>Use o e-mail e a senha cadastrados no Firebase.</p></div>
+      <form id="fLogin">
+        <label class="campo">E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+        <label class="campo">Senha<input id="lSenha" type="password" autocomplete="current-password" required></label>
+        ${erro ? `<div class="aviso" data-tipo="erro">${esc(erro)}</div>` : ''}
+        <div class="modal-acoes"><div class="dir"><button class="btn pri" id="lBtn">Entrar</button></div></div>
+      </form></div></div>`;
+    $('lEmail').focus();
+    $('fLogin').onsubmit = async (e) => {
+      e.preventDefault();
+      $('lBtn').disabled = true; $('lBtn').textContent = 'Entrando…';
+      try { await auth.signInWithEmailAndPassword($('lEmail').value.trim(), $('lSenha').value); }
+      catch (err) {
+        const c = err && err.code;
+        const msg = c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-email'
+          ? 'E-mail ou senha incorretos.' : c === 'auth/too-many-requests' ? 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+          : c === 'auth/network-request-failed' ? 'Sem internet. Confira a conexão e tente de novo.' : 'Não foi possível entrar. Tente de novo.';
+        telaLogin(auth, msg);
+      }
+    };
+  }
+  function iniciarFirebase() {
+    const app = firebase.initializeApp(window.FIREBASE_CONFIG);
+    const db = app.firestore();
+    st.firebase = true;
+    if (window.VAGAS_EXIGIR_LOGIN === false) { // sem login: quem tem o link vê e marca
+      st.podeEscrever = true;
+      conectar(db);
+      return;
+    }
+    const auth = app.auth();
+    $('btnSair').onclick = () => auth.signOut();
+    auth.onAuthStateChanged((u) => {
+      desconectar();
+      if (!u) { $('btnSair').hidden = true; render(); telaLogin(auth); return; }
+      fecharModal();
+      $('btnSair').hidden = false;
+      st.podeEscrever = true;
+      conectar(db);
+    });
+  }
+
+  async function iniciar() {
+    render();
+    if (window.FIREBASE_CONFIG && window.firebase) return iniciarFirebase();
+    const claude = window.claude;
+    const [db, user] = await Promise.all([claude?.use?.('db') ?? null, claude?.use?.('user') ?? null]);
+    if (!db) {
+      st.podeEscrever = false;
+      aviso('Abra esta página no claude.ai com a sua conta para ver e salvar as marcações. Aqui ela mostra só a equipe padrão.');
+      st.carregado = true; render();
+      return;
+    }
+    if (user && typeof user.can === 'function') {
+      try { const pode = await user.can('data.write'); if (pode === false) st.podeEscrever = false; } catch {}
+    }
+    conectar(db);
+    if (!st.podeEscrever) aviso('Você pode ver as vagas, mas não marcar. Peça acesso de edição a quem compartilhou a página.');
+  }
+  iniciar();
+})();
+</script>

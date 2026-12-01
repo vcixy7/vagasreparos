@@ -1,0 +1,55 @@
+name: Publicar Vagas no Firebase
+
+# Roda sozinho quando algo muda em vagas/, ou pelo botão "Run workflow" na aba Actions.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vagas/**'
+      - '.github/workflows/deploy-vagas.yml'
+
+concurrency:
+  group: deploy-vagas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    # Só roda depois que a variável FIREBASE_PROJECT_ID for criada no GitHub.
+    if: vars.FIREBASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vagas
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      EMAILS_AUTORIZADOS: ${{ vars.EMAILS_AUTORIZADOS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Conta de serviço do Firebase
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Falta o segredo FIREBASE_SERVICE_ACCOUNT (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/conta-servico.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/conta-servico.json" >> "$GITHUB_ENV"
+
+      - name: Instalar Firebase CLI
+        run: npm install -g firebase-tools@13.35.1
+
+      - name: Publicar
+        run: node publicar.js
+
+      - name: Apagar a credencial
+        if: always()
+        run: rm -f "$RUNNER_TEMP/conta-servico.json"
