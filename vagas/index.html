@@ -751,11 +751,11 @@ button { cursor: pointer; }
   function colunasRel() {
     return rel.modo === 'dia'
       ? ['Técnico', 'Total geral', 'Feitos', 'Sem retorno']
-      : ['Técnico', 'Total geral', 'Dias trabalhados', 'Média por dia'];
+      : ['Técnico', 'Total geral', 'Dias trabalhados', rel.modo === 'mes' ? 'Média mensal' : 'Média semanal'];
   }
   /** Cabeçalhos curtos para caber na tela do celular. */
   function cabecalhoRel(c) {
-    const curto = { 'Total geral': 'Total', 'Dias trabalhados': 'Dias', 'Média por dia': 'Média', 'Feitos': 'Feitos', 'Sem retorno': 'Sem retorno' }[c];
+    const curto = { 'Total geral': 'Total', 'Dias trabalhados': 'Dias', 'Média semanal': 'Média', 'Média mensal': 'Média', 'Feitos': 'Feitos', 'Sem retorno': 'Sem retorno' }[c];
     return curto && curto !== c ? `<span class="longo">${c}</span><span class="curto">${curto}</span>` : c;
   }
   function valoresRel(r) {

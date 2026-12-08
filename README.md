@@ -49,7 +49,7 @@ Mostra, por **Dia**, **Semana** (segunda a sábado) ou **Mês**, só os técnico
 |---|---|
 | Total geral | Reparos marcados como ✓ Feito |
 | Dias trabalhados | Dias marcados no quadro, até hoje, com a chave do técnico ligada |
-| Média por dia | Total geral ÷ dias trabalhados, com duas casas (31 ÷ 6 = 5,16) |
+| Média semanal / Média mensal | Total geral ÷ dias trabalhados, com duas casas (31 ÷ 6 = 5,16), como na folha da semana |
 
 **Dia**
 
