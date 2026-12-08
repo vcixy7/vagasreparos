@@ -156,7 +156,7 @@ button { cursor: pointer; }
 
 /* Modal */
 .fundo { position: fixed; inset: 0; background: rgba(8,16,15,.5); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 20; }
-.modal { background: var(--sup); color: var(--tx); border-radius: 14px; width: min(480px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal { background: var(--sup); color: var(--tx); border-radius: 14px; width: min(560px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .modal-cab { padding: 16px 18px 12px; border-bottom: 1px solid var(--linha); }
 .modal-cab h3 { margin: 0; font-family: var(--f-tit); font-size: 28px; font-weight: 700; }
 .modal-cab p { margin: 2px 0 0; color: var(--sub); font-size: 15px; }
@@ -168,9 +168,13 @@ button { cursor: pointer; }
 .modal-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding-top: 4px; }
 .modal-acoes .dir { display: flex; gap: 8px; margin-left: auto; }
 .eq-lista { display: grid; gap: 8px; }
-.eq-item { display: grid; grid-template-columns: 1fr 92px 64px 64px auto; gap: 6px; align-items: center; }
+.eq-item { display: grid; grid-template-columns: 1fr 92px 64px 64px auto auto; gap: 6px; align-items: center; }
+.eq-exc { border: 1px solid var(--linha); background: var(--sup); border-radius: 6px; padding: 5px 8px; font-size: 14px; font-weight: 600; color: var(--cheio); white-space: nowrap; }
+.eq-acoes { display: flex; gap: 4px; justify-content: flex-end; }
+.eq-canc { color: var(--tx); }
+.eq-exc[data-conf="1"] { background: var(--cheio); border-color: var(--cheio); color: var(--sup); }
 .eq-item input, .eq-item select { border: 1px solid var(--linha); background: var(--sup2); border-radius: 6px; padding: 5px 6px; min-width: 0; }
-.eq-rot { display: grid; grid-template-columns: 1fr 92px 64px 64px auto; gap: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--sub); }
+.eq-rot { display: grid; grid-template-columns: 1fr 92px 64px 64px auto auto; gap: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--sub); }
 
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--tx); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 16px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
 .toast.ver { opacity: 1; }
@@ -181,7 +185,51 @@ button { cursor: pointer; }
   .per-col { border-left: 0; border-top: 1px dashed var(--linha); }
   .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .slot { padding: 8px; }
-  .eq-item, .eq-rot { grid-template-columns: 1fr 72px 48px 48px auto; }
+  .eq-rot { display: none; }
+  .eq-item { grid-template-columns: 1fr 60px 60px 84px; grid-template-areas: "nome nome nome exc" "turno manha tarde area"; padding-bottom: 8px; border-bottom: 1px dashed var(--linha); }
+  .eq-item [data-c=nome] { grid-area: nome; } .eq-item [data-c=turno] { grid-area: turno; } .eq-item [data-c=manha] { grid-area: manha; }
+  .eq-item [data-c=tarde] { grid-area: tarde; } .eq-item [data-c=area] { grid-area: area; } .eq-item .eq-acoes { grid-area: exc; }
+  .eq-item:has([data-canc]) [data-c=nome] { grid-column: 1 / 2; } .eq-item:has([data-canc]) .eq-acoes { grid-column: 2 / 5; grid-row: 1; }
+}
+/* Relatório */
+[data-tela="rel"] #resumo, [data-tela="rel"] .quadro, [data-tela="rel"] .so-quadro { display: none !important; }
+.rel { display: grid; gap: 14px; }
+.rel-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.abas { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; background: var(--sup); }
+.abas button { border: 0; background: transparent; padding: 8px 16px; font-size: 16px; font-weight: 600; color: var(--sub); }
+.abas button + button { border-left: 1px solid var(--linha); }
+.abas button[aria-pressed="true"] { background: var(--acento); color: var(--acento-tx); }
+.rel-nav { display: flex; gap: 6px; align-items: center; }
+.rel-nav span { font-weight: 600; min-width: 150px; text-align: center; }
+.rel-barra .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.folha { background: var(--sup); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); padding: 28px 24px; overflow-x: auto; }
+.rel-tit { text-align: center; font-family: var(--f-tx); font-weight: 700; font-size: 26px; margin: 0 0 22px; text-transform: uppercase; letter-spacing: .01em; text-wrap: balance; }
+.rel-tab { width: 100%; max-width: 980px; margin: 0 auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rel-tab th, .rel-tab td { border: 1px solid var(--tx); padding: 6px 12px; text-align: center; font-size: 18px; }
+.rel-tab th { font-weight: 700; text-transform: uppercase; font-size: 16px; white-space: nowrap; }
+.rel-tab td:first-child { font-weight: 600; }
+.rel-tab tfoot td { font-weight: 700; background: var(--sup2); }
+.rel-tab .curto, .eq-dica { display: none; }
+.rel-tab .exc { font-weight: 500; font-size: 13px; color: var(--sub); }
+.rel-vazio { text-align: center; color: var(--sub); padding: 20px 0; font-size: 17px; }
+
+@media (max-width: 760px) {
+  .rel-tab .longo { display: none; } .rel-tab .curto { display: inline; }
+  .rel-tab th, .rel-tab td { padding: 6px 4px; font-size: 15px; }
+  .rel-tab th { font-size: 12px; white-space: normal; padding: 6px 3px; }
+  .rel-tit { font-size: 21px; }
+  .folha { padding: 18px 10px; }
+  .eq-dica { display: block; font-size: 14px; color: var(--sub); margin: 0; }
+}
+@page { margin: 0; }
+@media print {
+  body { padding: 14mm 12mm; }
+  :root, :root[data-theme="dark"] { --bg: #fff; --sup: #fff; --sup2: #f2f2f2; --tx: #000; --sub: #333; --linha: #000; --sombra: none; color-scheme: light; }
+  body { background: #fff; }
+  .topo, #avisos, #resumo, .quadro, .rel-barra, .toast, #modalRaiz { display: none !important; }
+  .wrap { padding: 0; max-width: none; }
+  .folha { border: 0; border-radius: 0; box-shadow: none; padding: 0; overflow: visible; background: none; }
+  .rel { display: flex !important; flex-direction: column; justify-content: center; min-height: calc(100vh - 28mm); }
 }
 @media (prefers-reduced-motion: reduce) { .toast, .chave input, .chave input::after { transition: none; } }
 </style>
@@ -193,10 +241,11 @@ button { cursor: pointer; }
       <div class="sub" id="subtitulo">Marcação de reparos por técnico, manhã e tarde</div>
     </div>
     <div class="navdata">
-      <button class="btn" id="btnAnt" aria-label="Dia anterior">‹</button>
-      <input type="date" id="data" aria-label="Dia">
-      <button class="btn" id="btnProx" aria-label="Próximo dia">›</button>
-      <button class="btn" id="btnHoje">Hoje</button>
+      <button class="btn so-quadro" id="btnAnt" aria-label="Dia anterior">‹</button>
+      <input class="so-quadro" type="date" id="data" aria-label="Dia">
+      <button class="btn so-quadro" id="btnProx" aria-label="Próximo dia">›</button>
+      <button class="btn so-quadro" id="btnHoje">Hoje</button>
+      <button class="btn" id="btnRelatorio">Relatório</button>
       <button class="btn" id="btnTema" aria-label="Alternar modo claro e escuro">Modo escuro</button>
       <button class="btn" id="btnSair" hidden>Sair</button>
     </div>
@@ -215,6 +264,23 @@ button { cursor: pointer; }
       </div>
     </div>
     <div id="quadro"><div class="vazio">Carregando a equipe e as marcações…</div></div>
+  </section>
+
+  <section class="rel" id="relatorio" hidden aria-label="Relatório de reparos">
+    <div class="rel-barra">
+      <div class="abas" role="group" aria-label="Período do relatório">
+        <button data-modo="dia">Dia</button><button data-modo="semana">Semana</button><button data-modo="mes">Mês</button>
+      </div>
+      <div class="rel-nav">
+        <button class="btn" id="relAnt" aria-label="Período anterior">‹</button>
+        <span id="relRotulo"></span>
+        <button class="btn" id="relProx" aria-label="Próximo período">›</button>
+      </div>
+      <div class="acoes">
+        <button class="btn" id="relImprimir">Imprimir</button>
+      </div>
+    </div>
+    <div class="folha" id="relFolha"></div>
   </section>
 </div>
 
@@ -245,7 +311,7 @@ button { cursor: pointer; }
   };
 
   const st = {
-    db: null, podeEscrever: true, dia: hoje(),
+    db: null, podeEscrever: true, dia: diaUtil(hoje(), 1),
     equipe: EQUIPE_PADRAO, equipeSalva: false,
     diaCfg: {}, carregado: false, firebase: false,
     desinscrever: [],
@@ -255,6 +321,9 @@ button { cursor: pointer; }
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
+  /** A empresa não abre no domingo: domingo vira o próximo dia útil (dir 1) ou o anterior (dir -1). */
+  function ehDomingo(iso) { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d).getDay() === 0; }
+  function diaUtil(iso, dir) { return ehDomingo(iso) ? somaDias(iso, dir < 0 ? -1 : 1) : iso; }
   function somaDias(iso, n) {
     const [a, m, d] = iso.split('-').map(Number);
     const x = new Date(a, m - 1, d + n);
@@ -281,7 +350,14 @@ button { cursor: pointer; }
       tarde: Number.isFinite(a.tarde) ? a.tarde : t.tarde,
     };
   }
-  function tecnicosDoDia() { return st.equipe.tecnicos.map(tecDoDia); }
+  /** Técnico faz parte da equipe neste dia? (cadastrado antes e não excluído até lá) */
+  function naEquipeEm(t, dia) {
+    if (t.desde && dia < t.desde) return false;
+    if (t.excluido) return !!t.excluidoEm && dia < t.excluidoEm;
+    return true;
+  }
+  function tecnicosDoDia() { return st.equipe.tecnicos.filter((t) => naEquipeEm(t, st.dia)).map(tecDoDia); }
+  const slug = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tec';
   function areaPadrao(t) { return st.equipe.areas.includes(t.area) ? t.area : st.equipe.areas[0]; }
   /** As vagas do técnico no período. Cada vaga tem a sua área e diz se está ocupada. */
   function vagasDe(t, per) {
@@ -301,7 +377,7 @@ button { cursor: pointer; }
   function render() {
     $('data').value = st.dia;
     $('subtitulo').textContent = nomeDia(st.dia) + (st.dia === hoje() ? ' · hoje' : '');
-    const tecs = st.equipe.tecnicos.map(tecDoDia);
+    const tecs = tecnicosDoDia();
     renderResumo(tecs);
     renderQuadro(tecs);
   }
@@ -384,44 +460,91 @@ button { cursor: pointer; }
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharModal(); });
 
-  function modalEquipe() {
-    const linha = (t) => `<div class="eq-item" data-id="${esc(t.id)}">
-      <input data-c="nome" value="${esc(t.nome)}" aria-label="Nome" required>
-      <input data-c="turno" value="${esc(t.turno)}" aria-label="Horário">
-      <input data-c="manha" type="number" min="0" max="12" value="${t.manha}" aria-label="Vagas manhã">
-      <input data-c="tarde" type="number" min="0" max="12" value="${t.tarde}" aria-label="Vagas tarde">
+  const linhaEquipe = (t) => `<div class="eq-item" data-id="${esc(t.id)}">
+      <input data-c="nome" value="${esc(t.nome)}" aria-label="Nome" placeholder="Nome">
+      <input data-c="turno" value="${esc(t.turno)}" aria-label="Horário" placeholder="Horário">
+      <input data-c="manha" type="number" min="0" max="12" value="${t.manha}" aria-label="Vagas manhã" title="Vagas manhã">
+      <input data-c="tarde" type="number" min="0" max="12" value="${t.tarde}" aria-label="Vagas tarde" title="Vagas tarde">
       <select data-c="area" aria-label="Área">${st.equipe.areas.map((a) => `<option ${a === t.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      <span class="eq-acoes"><button type="button" class="eq-exc" data-exc aria-label="Excluir ${esc(t.nome || 'técnico')}">Excluir</button></span>
     </div>`;
+
+  /** Monta o técnico salvo a partir de nome/horário/vagas/área. Reaproveita o cadastro de quem foi excluído
+   *  com o mesmo nome, para o histórico continuar junto. */
+  function novoCadastro(dados, existentes) {
+    const base = slug(dados.nome);
+    const antigo = existentes.find((x) => x.excluido && x.id === base);
+    if (antigo) return { ...antigo, ...dados, id: antigo.id, excluido: false, excluidoEm: null };
+    let id = base;
+    while (existentes.some((x) => x.id === id)) id += '-2';
+    return { ...dados, id, desde: st.dia < hoje() ? st.dia : hoje() };
+  }
+
+  function modalEquipe() {
+    const ativos = st.equipe.tecnicos.filter((t) => !t.excluido);
     abrirModal(`
-      <div class="modal-cab"><h3>Equipe</h3><p>Valores padrão de todos os dias. Para mudar só um dia, use o − e + e a chave no quadro. Deixe o nome vazio para remover.</p></div>
+      <div class="modal-cab"><h3>Equipe</h3><p>Valores padrão de todos os dias. Para mudar só um dia, use o − e + e a chave no quadro. Quem for excluído sai da equipe, mas continua nos relatórios dos dias em que trabalhou.</p></div>
       <form id="fEquipe">
-        <div class="eq-rot"><span>Nome</span><span>Horário</span><span>Manhã</span><span>Tarde</span><span>Área</span></div>
-        <div class="eq-lista" id="eqLista">${st.equipe.tecnicos.map(linha).join('')}</div>
+        <div class="eq-rot"><span>Nome</span><span>Horário</span><span>Manhã</span><span>Tarde</span><span>Área</span><span></span></div>
+        <p class="eq-dica">Em cada técnico: nome, horário, vagas da manhã, vagas da tarde e área.</p>
+        <div class="eq-lista" id="eqLista">${ativos.map(linhaEquipe).join('')}</div>
         <button type="button" class="btn" id="btnAddTec">+ Adicionar técnico</button>
         <label class="campo">Áreas (separadas por vírgula)<input id="fAreas" value="${esc(st.equipe.areas.join(', '))}"></label>
         <div class="modal-acoes"><div class="dir"><button type="button" class="btn" id="btnCancelar">Cancelar</button><button class="btn pri" ${st.podeEscrever ? '' : 'disabled'}>Salvar equipe</button></div></div>
       </form>`, () => {
       $('btnCancelar').onclick = fecharModal;
       $('btnAddTec').onclick = () => {
-        $('eqLista').insertAdjacentHTML('beforeend', linha({ id: '', nome: '', turno: '08h', manha: 3, tarde: 3, area: st.equipe.areas[0] }));
+        $('eqLista').insertAdjacentHTML('beforeend', linhaEquipe({ id: '', nome: '', turno: '08h', manha: 3, tarde: 3, area: st.equipe.areas[0] }));
         $('eqLista').lastElementChild.querySelector('input').focus();
       };
+      const excluidos = new Set();
+      $('eqLista').addEventListener('click', (e) => {
+        const canc = e.target.closest('[data-canc]');
+        if (canc) {
+          const bx = canc.parentElement.querySelector('[data-exc]');
+          bx.dataset.conf = ''; bx.textContent = 'Excluir'; canc.remove();
+          return;
+        }
+        const b = e.target.closest('[data-exc]');
+        if (!b) return;
+        const linha = b.closest('.eq-item');
+        const nome = linha.querySelector('[data-c="nome"]').value.trim();
+        if (linha.dataset.id && b.dataset.conf !== '1') {
+          b.dataset.conf = '1'; b.textContent = 'Confirmar';
+          b.insertAdjacentHTML('afterend', '<button type="button" class="eq-exc eq-canc" data-canc>Cancelar</button>');
+          return;
+        }
+        if (linha.dataset.id) excluidos.add(linha.dataset.id);
+        linha.remove();
+        if (nome) toast(`${nome} será excluído ao salvar`);
+      });
       $('fEquipe').onsubmit = async (e) => {
         e.preventDefault();
         const areas = $('fAreas').value.split(',').map((s) => s.trim()).filter(Boolean);
         if (!areas.length) { toast('Informe pelo menos uma área'); return; }
-        const usados = new Set();
-        const tecnicos = [...$('eqLista').children].map((el) => {
+        const marcaHoje = hoje();
+        // Quem já estava excluído continua guardado (para o relatório saber o nome).
+        let lista = st.equipe.tecnicos.filter((t) => t.excluido);
+        const linhas = [...$('eqLista').children].map((el) => {
           const v = (c) => el.querySelector(`[data-c="${c}"]`).value.trim();
-          const nome = v('nome');
-          if (!nome) return null;
-          let id = el.dataset.id || nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tec';
-          while (usados.has(id)) id += '-2';
-          usados.add(id);
-          const area = areas.includes(v('area')) ? v('area') : areas[0];
-          return { id, nome, turno: v('turno'), area, manha: Math.max(0, parseInt(v('manha'), 10) || 0), tarde: Math.max(0, parseInt(v('tarde'), 10) || 0) };
-        }).filter(Boolean);
-        await salvar(() => st.db.doc('config/equipe').set({ areas, tecnicos }), 'Equipe salva');
+          return { id: el.dataset.id, nome: v('nome'), turno: v('turno'), area: areas.includes(v('area')) ? v('area') : areas[0],
+            manha: Math.min(12, Math.max(0, parseInt(v('manha'), 10) || 0)), tarde: Math.min(12, Math.max(0, parseInt(v('tarde'), 10) || 0)) };
+        });
+        for (const l of linhas) {
+          const antes = l.id && st.equipe.tecnicos.find((x) => x.id === l.id);
+          if (antes && !l.nome) { excluidos.add(l.id); continue; }
+          if (!l.nome) continue;
+          const { id, ...dados } = l;
+          if (antes) lista.push({ ...antes, ...dados });
+          else lista.push(novoCadastro(dados, lista.concat(st.equipe.tecnicos)));
+        }
+        for (const id of excluidos) {
+          const t = st.equipe.tecnicos.find((x) => x.id === id);
+          if (t && !lista.some((x) => x.id === id)) lista.push({ ...t, excluido: true, excluidoEm: marcaHoje });
+        }
+        // Mantém a ordem: ativos primeiro, na ordem da tela; excluídos no fim.
+        lista = lista.filter((t) => !t.excluido).concat(lista.filter((t) => t.excluido));
+        await salvar(() => st.db.doc('config/equipe').set({ areas, tecnicos: lista }), 'Equipe salva');
         fecharModal();
       };
     });
@@ -519,10 +642,14 @@ button { cursor: pointer; }
   };
   try { aplicarTema(localStorage.getItem('vagas-tema')); } catch { aplicarTema(null); }
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => aplicarTema(null));
-  $('btnHoje').onclick = () => irPara(hoje());
-  $('btnAnt').onclick = () => irPara(somaDias(st.dia, -1));
-  $('btnProx').onclick = () => irPara(somaDias(st.dia, 1));
-  $('data').onchange = () => $('data').value && irPara($('data').value);
+  $('btnHoje').onclick = () => irPara(diaUtil(hoje(), 1));
+  $('btnAnt').onclick = () => irPara(diaUtil(somaDias(st.dia, -1), -1));
+  $('btnProx').onclick = () => irPara(diaUtil(somaDias(st.dia, 1), 1));
+  $('data').onchange = () => {
+    if (!$('data').value) return;
+    if (ehDomingo($('data').value)) toast('Domingo a empresa não abre. Mostrando segunda-feira.');
+    irPara(diaUtil($('data').value, 1));
+  };
   /** Mensagem no modelo do grupo:
    *  Terça-feira 01.12.2026
    *
@@ -549,6 +676,155 @@ button { cursor: pointer; }
       abrirModal(`<div class="modal-cab"><h3>Mensagem de vagas</h3><p>Selecione e copie o texto.</p></div><form><textarea class="campo" style="width:100%;min-height:160px" readonly id="txtCopia">${esc(texto)}</textarea><div class="modal-acoes"><div class="dir"><button type="button" class="btn" id="btnCancelar">Fechar</button></div></div></form>`, () => { $('btnCancelar').onclick = fecharModal; $('txtCopia').select(); });
     });
   };
+
+  /* ---------- Relatório (dia, semana, mês) ---------- */
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const ddmm = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7);
+  const rel = { modo: 'semana', ref: null, linhas: null, info: null, seq: 0 };
+  let modoRelLembrado = null;
+  try { modoRelLembrado = localStorage.getItem('vagas-rel-modo'); } catch {}
+  if (['dia', 'semana', 'mes'].includes(modoRelLembrado)) rel.modo = modoRelLembrado;
+
+  /** Primeiro e último dia do período (a semana vai de segunda a sábado). */
+  function faixaRel() {
+    const r = rel.ref, [a, m, d] = r.split('-').map(Number);
+    if (rel.modo === 'dia') return { ini: r, fim: r };
+    if (rel.modo === 'semana') {
+      const ini = somaDias(r, -((new Date(a, m - 1, d).getDay() + 6) % 7));
+      return { ini, fim: somaDias(ini, 5) };
+    }
+    const mm = String(m).padStart(2, '0');
+    return { ini: `${a}-${mm}-01`, fim: `${a}-${mm}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}` };
+  }
+  async function lerDias(ini, fim) {
+    let snap;
+    if (st.firebase) {
+      const id = firebase.firestore.FieldPath.documentId();
+      snap = await st.db.collection('dias').where(id, '>=', ini).where(id, '<=', fim).get();
+    } else snap = await st.db.collection('dias').get();
+    return snap.docs.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.id) && d.id >= ini && d.id <= fim).map((d) => ({ dia: d.id, cfg: d.data() || {} }));
+  }
+  /** Soma por técnico. Dia trabalhado = dia com quadro salvo (até hoje) em que o técnico estava no quadro.
+   *  Total geral = reparos marcados como Feito. */
+  function calcularRel(dias) {
+    const porId = {}, limite = hoje();
+    let pend = 0;
+    for (const { dia, cfg } of dias) {
+      if (dia > limite || ehDomingo(dia)) continue;
+      const ajustes = cfg.tecnicos || {};
+      const ids = new Set([...Object.keys(ajustes), ...st.equipe.tecnicos.filter((t) => naEquipeEm(t, dia)).map((t) => t.id)]);
+      for (const id of ids) {
+        const a = ajustes[id] || {};
+        const t = st.equipe.tecnicos.find((x) => x.id === id) || { id, nome: id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' '), manha: 0, tarde: 0, excluido: true };
+        if (a.ativo === false) continue;
+        if (!ajustes[id] && !naEquipeEm(t, dia)) continue;
+        const r = porId[id] || (porId[id] = { id, nome: t.nome, excluido: !!t.excluido, feito: 0, nao: 0, pend: 0, dias: 0 });
+        r.dias++;
+        for (const p of PERIODOS) {
+          const n = Number.isFinite(a[p.id]) ? a[p.id] : (t[p.id] || 0);
+          const vs = (a.vagas || {})[p.id] || {};
+          for (let i = 0; i < n; i++) {
+            const v = vs['v' + i];
+            if (!v || v.ocupada !== true) continue;
+            if (v.resultado === 'feito') r.feito++; else if (v.resultado === 'nao') r.nao++; else { r.pend++; pend++; }
+          }
+        }
+      }
+    }
+    const media = (r) => (r.dias ? r.feito / r.dias : 0);
+    const linhas = Object.values(porId).sort((x, y) => y.feito - x.feito || media(y) - media(x) || x.nome.localeCompare(y.nome, 'pt-BR'));
+    return { linhas, pend, comQuadro: dias.filter((d) => d.dia <= limite && !ehDomingo(d.dia)).length };
+  }
+  /** Média com duas casas, cortando (31 ÷ 6 = 5,16), como na planilha. */
+  const fmtMedia = (feito, dias) => (dias ? (Math.floor((feito / dias) * 100 + 1e-9) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '0');
+
+  function tituloRel(f, linhas) {
+    if (rel.modo === 'dia') return `Reparo do dia ${ddmm(f.ini)}`;
+    if (rel.modo === 'mes') return `Reparo do mês de ${MESES[+f.ini.slice(5, 7) - 1]} ${f.ini.slice(0, 4)}`;
+    return `Reparo semana do dia ${ddmm(f.ini)} a ${ddmm(f.fim)}`;
+  }
+  function rotuloRel(f) {
+    if (rel.modo === 'dia') return nomeDia(f.ini);
+    if (rel.modo === 'mes') { const m = MESES[+f.ini.slice(5, 7) - 1]; return m.charAt(0).toUpperCase() + m.slice(1) + ' ' + f.ini.slice(0, 4); }
+    return `${ddmm(f.ini)} a ${ddmm(f.fim)}`;
+  }
+  function colunasRel() {
+    return rel.modo === 'dia'
+      ? ['Técnico', 'Total geral', 'Feitos', 'Sem retorno']
+      : ['Técnico', 'Total geral', 'Dias trabalhados', 'Média por dia'];
+  }
+  /** Cabeçalhos curtos para caber na tela do celular. */
+  function cabecalhoRel(c) {
+    const curto = { 'Total geral': 'Total', 'Dias trabalhados': 'Dias', 'Média por dia': 'Média', 'Feitos': 'Feitos', 'Sem retorno': 'Sem retorno' }[c];
+    return curto && curto !== c ? `<span class="longo">${c}</span><span class="curto">${curto}</span>` : c;
+  }
+  function valoresRel(r) {
+    return rel.modo === 'dia' ? [r.feito + r.nao + r.pend, r.feito, r.pend] : [r.feito, r.dias, fmtMedia(r.feito, r.dias)];
+  }
+  function totalRel(linhas) {
+    const t = linhas.reduce((s, r) => ({ feito: s.feito + r.feito, nao: s.nao + r.nao, pend: s.pend + r.pend, dias: s.dias + r.dias }), { feito: 0, nao: 0, pend: 0, dias: 0 });
+    return rel.modo === 'dia' ? [t.feito + t.nao + t.pend, t.feito, t.pend] : [t.feito, t.dias, fmtMedia(t.feito, t.dias)];
+  }
+
+  function renderRel() {
+    const f = faixaRel();
+    document.querySelectorAll('.abas [data-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === rel.modo)));
+    $('relRotulo').textContent = rotuloRel(f);
+    const folha = $('relFolha');
+    if (!st.db) { folha.innerHTML = '<div class="rel-vazio">Sem conexão com o banco. O relatório aparece quando as vagas carregarem.</div>'; return; }
+    if (!rel.linhas) { folha.innerHTML = `<h2 class="rel-tit">${esc(tituloRel(f))}</h2><div class="rel-vazio">Carregando…</div>`; return; }
+    const { linhas, comQuadro } = rel.info;
+    const cols = colunasRel();
+    if (!linhas.length) {
+      folha.innerHTML = `<h2 class="rel-tit">${esc(tituloRel(f))}</h2><div class="rel-vazio">${comQuadro ? 'Nenhum técnico trabalhou neste período.' : 'Nenhum dia deste período foi marcado no quadro.'}</div>`;
+      return;
+    }
+    folha.innerHTML = `<h2 class="rel-tit">${esc(tituloRel(f))}</h2>
+      <table class="rel-tab">
+        <thead><tr>${cols.map((c) => `<th scope="col">${cabecalhoRel(c)}</th>`).join('')}</tr></thead>
+        <tbody>${(rel.modo === 'dia' ? [...linhas].sort((x, y) => valoresRel(y)[0] - valoresRel(x)[0] || y.feito - x.feito || x.nome.localeCompare(y.nome, 'pt-BR')) : linhas).map((r) => `<tr><td>${esc(r.nome)}${r.excluido ? ' <span class="exc">(excluído)</span>' : ''}</td>${valoresRel(r).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
+        ${linhas.length > 1 ? `<tfoot><tr><td>Total</td>${totalRel(linhas).map((v) => `<td>${v}</td>`).join('')}</tr></tfoot>` : ''}
+      </table>`;
+  }
+  async function carregarRel() {
+    const f = faixaRel(), seq = ++rel.seq;
+    rel.linhas = null; renderRel();
+    if (!st.db) return;
+    try {
+      const dias = await lerDias(f.ini, f.fim);
+      if (seq !== rel.seq) return;
+      const info = calcularRel(dias);
+      rel.info = info;
+      rel.linhas = info.linhas;
+      renderRel();
+    } catch (e) {
+      if (seq !== rel.seq) return;
+      $('relFolha').innerHTML = '<div class="rel-vazio">Não foi possível carregar o relatório. Confira a conexão e tente de novo.</div>';
+    }
+  }
+  function moverRel(n) {
+    const [a, m, d] = rel.ref.split('-').map(Number);
+    if (rel.modo === 'dia') rel.ref = diaUtil(somaDias(rel.ref, n), n);
+    else if (rel.modo === 'semana') rel.ref = somaDias(rel.ref, 7 * n);
+    else { const x = new Date(a, m - 1 + n, 1); rel.ref = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-01`; }
+    carregarRel();
+  }
+  function abrirTela(tela) {
+    document.body.dataset.tela = tela;
+    $('relatorio').hidden = tela !== 'rel';
+    $('btnRelatorio').textContent = tela === 'rel' ? 'Voltar ao quadro' : 'Relatório';
+    if (tela === 'rel') { rel.ref = diaUtil(st.dia, 1); carregarRel(); }
+    window.scrollTo(0, 0);
+  }
+  $('btnRelatorio').onclick = () => abrirTela(document.body.dataset.tela === 'rel' ? 'quadro' : 'rel');
+  document.querySelectorAll('.abas [data-modo]').forEach((b) => b.onclick = () => {
+    rel.modo = b.dataset.modo;
+    try { localStorage.setItem('vagas-rel-modo', rel.modo); } catch {}
+    carregarRel();
+  });
+  $('relAnt').onclick = () => moverRel(-1);
+  $('relProx').onclick = () => moverRel(1);
+  $('relImprimir').onclick = () => window.print();
 
   /* ---------- Dados ao vivo ---------- */
   function irPara(dia) {
@@ -586,6 +862,7 @@ button { cursor: pointer; }
       render();
     }, (e) => { if (e && e.code === 'permission-denied') aviso('Esta conta não tem permissão para ver as vagas. Peça ao administrador para liberar o seu e-mail.', 'erro'); });
     assinarDia();
+    if (document.body.dataset.tela === 'rel') carregarRel();
   }
   function desconectar() {
     st.paraEquipe && st.paraEquipe(); st.paraEquipe = null;

@@ -7,7 +7,8 @@ Os dados ficam salvos no Firestore. Dá para voltar em qualquer dia e ver o que 
 ## Como usar
 
 **Topo da página**
-- **‹ ›**, o calendário e **Hoje** escolhem o dia.
+- **‹ ›**, o calendário e **Hoje** escolhem o dia. Domingo a empresa não abre: ele é pulado e não entra nos relatórios.
+- **Relatório** abre o relatório de reparos (veja abaixo). **Voltar ao quadro** fecha.
 - **Modo escuro / Modo claro** troca o tema. A escolha fica lembrada no navegador.
 
 **Resumo**
@@ -36,7 +37,29 @@ Tarde: (9) V e A (5) L
 
 Área sem vaga livre não aparece na mensagem. Período sem nenhuma vaga sai como `(0)`.
 
-**Equipe** muda o padrão de todos os dias: nome, horário, vagas de manhã e de tarde, área padrão de cada técnico e a lista de áreas. O que você muda no quadro com −, + e a chave vale só para o dia escolhido.
+**Equipe** muda o padrão de todos os dias: nome, horário, vagas de manhã e de tarde, área padrão de cada técnico e a lista de áreas. Também adiciona técnicos e **exclui**: toque em Excluir, depois em **Confirmar** (ou **Cancelar** para desistir) e em Salvar equipe. O técnico excluído some do quadro a partir do dia da exclusão, mas continua nos relatórios dos dias em que trabalhou. Se alguém com o mesmo nome for cadastrado de novo, o histórico volta a ficar junto. O que você muda no quadro com −, + e a chave vale só para o dia escolhido.
+
+### Relatório
+
+Mostra, por **Dia**, **Semana** (segunda a sábado) ou **Mês**, só os técnicos que trabalharam no período:
+
+**Semana e Mês**
+
+| Coluna | Conta |
+|---|---|
+| Total geral | Reparos marcados como ✓ Feito |
+| Dias trabalhados | Dias marcados no quadro, até hoje, com a chave do técnico ligada |
+| Média por dia | Total geral ÷ dias trabalhados, com duas casas (31 ÷ 6 = 5,16) |
+
+**Dia**
+
+| Coluna | Conta |
+|---|---|
+| Total geral | Todos os reparos marcados no dia |
+| Feitos | Reparos marcados como ✓ Feito |
+| Sem retorno | Reparos ocupados ainda sem Feito ou Não feito |
+
+**‹ ›** passam para o período anterior ou o próximo. **Imprimir** imprime só o título e a tabela, sem cabeçalho nem rodapé do navegador.
 
 ### Equipe inicial
 
@@ -104,7 +127,7 @@ Para passar a exigir login:
 
 ## Como os dados ficam guardados (Firestore)
 
-- `config/equipe`: técnicos, horários, vagas padrão, área padrão de cada um e a lista de áreas. Se ainda não existir, a página usa a equipe inicial acima.
+- `config/equipe`: técnicos, horários, vagas padrão, área padrão de cada um e a lista de áreas. Se ainda não existir, a página usa a equipe inicial acima. Técnico novo guarda o dia em que entrou (`desde`); técnico excluído fica guardado com `excluido` e `excluidoEm`, para o relatório saber o nome.
 - `dias/AAAA-MM-DD`: o que vale naquele dia, para cada técnico:
   - se trabalha (`ativo`);
   - quantas vagas tem na `manha` e na `tarde`;
