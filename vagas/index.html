@@ -291,6 +291,8 @@ button { cursor: pointer; }
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Os relatórios até 21/12/2026 mantêm as regras históricas.
+  const INICIO_NOVAS_REGRAS = '2026-12-22';
   const PERIODOS = [
     { id: 'manha', nome: 'Manhã', hora: '08h às 13h' },
     { id: 'tarde', nome: 'Tarde', hora: 'a partir das 13h' },
@@ -311,7 +313,7 @@ button { cursor: pointer; }
   };
 
   const st = {
-    db: null, podeEscrever: true, dia: diaUtil(hoje(), 1),
+    db: null, podeEscrever: true, dia: hoje(),
     equipe: EQUIPE_PADRAO, equipeSalva: false,
     diaCfg: {}, carregado: false, firebase: false,
     desinscrever: [],
@@ -321,9 +323,6 @@ button { cursor: pointer; }
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
-  /** A empresa não abre no domingo: domingo vira o próximo dia útil (dir 1) ou o anterior (dir -1). */
-  function ehDomingo(iso) { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d).getDay() === 0; }
-  function diaUtil(iso, dir) { return ehDomingo(iso) ? somaDias(iso, dir < 0 ? -1 : 1) : iso; }
   function somaDias(iso, n) {
     const [a, m, d] = iso.split('-').map(Number);
     const x = new Date(a, m - 1, d + n);
@@ -483,7 +482,7 @@ button { cursor: pointer; }
   function modalEquipe() {
     const ativos = st.equipe.tecnicos.filter((t) => !t.excluido);
     abrirModal(`
-      <div class="modal-cab"><h3>Equipe</h3><p>Valores padrão de todos os dias. Para mudar só um dia, use o − e + e a chave no quadro. Quem for excluído sai da equipe, mas continua nos relatórios dos dias em que trabalhou.</p></div>
+      <div class="modal-cab"><h3>Equipe</h3><p>Valores padrão de todos os dias. Para mudar só um dia, use o − e + e a chave no quadro. Quem for excluído deixa de entrar nos próximos dias; seus registros anteriores continuam nos relatórios.</p></div>
       <form id="fEquipe">
         <div class="eq-rot"><span>Nome</span><span>Horário</span><span>Manhã</span><span>Tarde</span><span>Área</span><span></span></div>
         <p class="eq-dica">Em cada técnico: nome, horário, vagas da manhã, vagas da tarde e área.</p>
@@ -523,7 +522,7 @@ button { cursor: pointer; }
         const areas = $('fAreas').value.split(',').map((s) => s.trim()).filter(Boolean);
         if (!areas.length) { toast('Informe pelo menos uma área'); return; }
         const marcaHoje = hoje();
-        // Quem já estava excluído continua guardado (para o relatório saber o nome).
+        // Quem já estava excluído continua guardado para preservar o histórico.
         let lista = st.equipe.tecnicos.filter((t) => t.excluido);
         const linhas = [...$('eqLista').children].map((el) => {
           const v = (c) => el.querySelector(`[data-c="${c}"]`).value.trim();
@@ -642,13 +641,12 @@ button { cursor: pointer; }
   };
   try { aplicarTema(localStorage.getItem('vagas-tema')); } catch { aplicarTema(null); }
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => aplicarTema(null));
-  $('btnHoje').onclick = () => irPara(diaUtil(hoje(), 1));
-  $('btnAnt').onclick = () => irPara(diaUtil(somaDias(st.dia, -1), -1));
-  $('btnProx').onclick = () => irPara(diaUtil(somaDias(st.dia, 1), 1));
+  $('btnHoje').onclick = () => irPara(hoje());
+  $('btnAnt').onclick = () => irPara(somaDias(st.dia, -1));
+  $('btnProx').onclick = () => irPara(somaDias(st.dia, 1));
   $('data').onchange = () => {
     if (!$('data').value) return;
-    if (ehDomingo($('data').value)) toast('Domingo a empresa não abre. Mostrando segunda-feira.');
-    irPara(diaUtil($('data').value, 1));
+    irPara($('data').value);
   };
   /** Mensagem no modelo do grupo:
    *  Terça-feira 01.12.2026
@@ -685,13 +683,14 @@ button { cursor: pointer; }
   try { modoRelLembrado = localStorage.getItem('vagas-rel-modo'); } catch {}
   if (['dia', 'semana', 'mes'].includes(modoRelLembrado)) rel.modo = modoRelLembrado;
 
-  /** Primeiro e último dia do período (a semana vai de segunda a sábado). */
+  /** Primeiro e último dia do período (domingo entra nas semanas a partir da mudança). */
   function faixaRel() {
     const r = rel.ref, [a, m, d] = r.split('-').map(Number);
     if (rel.modo === 'dia') return { ini: r, fim: r };
     if (rel.modo === 'semana') {
       const ini = somaDias(r, -((new Date(a, m - 1, d).getDay() + 6) % 7));
-      return { ini, fim: somaDias(ini, 5) };
+      const domingo = somaDias(ini, 6);
+      return { ini, fim: domingo < INICIO_NOVAS_REGRAS ? somaDias(ini, 5) : domingo };
     }
     const mm = String(m).padStart(2, '0');
     return { ini: `${a}-${mm}-01`, fim: `${a}-${mm}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}` };
@@ -704,21 +703,36 @@ button { cursor: pointer; }
     } else snap = await st.db.collection('dias').get();
     return snap.docs.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.id) && d.id >= ini && d.id <= fim).map((d) => ({ dia: d.id, cfg: d.data() || {} }));
   }
+  function diaContaNoRelatorio(dia, limite) {
+    if (dia > limite) return false;
+    if (dia >= INICIO_NOVAS_REGRAS) return true;
+    const [a, m, d] = dia.split('-').map(Number);
+    return new Date(a, m - 1, d).getDay() !== 0;
+  }
   /** Soma por técnico. Dia trabalhado = dia com quadro salvo (até hoje) em que o técnico estava no quadro.
    *  Total geral = reparos marcados como Feito. */
   function calcularRel(dias) {
     const porId = {}, limite = hoje();
+    // A partir da mudança, a participação é avaliada pela data trabalhada, não pelo status atual.
     let pend = 0;
     for (const { dia, cfg } of dias) {
-      if (dia > limite || ehDomingo(dia)) continue;
+      if (!diaContaNoRelatorio(dia, limite)) continue;
       const ajustes = cfg.tecnicos || {};
       const ids = new Set([...Object.keys(ajustes), ...st.equipe.tecnicos.filter((t) => naEquipeEm(t, dia)).map((t) => t.id)]);
       for (const id of ids) {
         const a = ajustes[id] || {};
         const t = st.equipe.tecnicos.find((x) => x.id === id) || { id, nome: id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' '), manha: 0, tarde: 0, excluido: true };
         if (a.ativo === false) continue;
-        if (!ajustes[id] && !naEquipeEm(t, dia)) continue;
-        const r = porId[id] || (porId[id] = { id, nome: t.nome, excluido: !!t.excluido, feito: 0, nao: 0, pend: 0, dias: 0 });
+        if (dia < INICIO_NOVAS_REGRAS) {
+          // Mantém exatamente a seleção histórica dos técnicos e as médias antigas.
+          if (!ajustes[id] && !naEquipeEm(t, dia)) continue;
+        } else {
+          // Não conta automaticamente quem não fazia parte da equipe nessa data.
+          // Se há reparo ocupado registrado, mantém o histórico mesmo após uma exclusão.
+          const temReparo = PERIODOS.some((p) => Object.values((a.vagas || {})[p.id] || {}).some((v) => v && v.ocupada === true));
+          if (!naEquipeEm(t, dia) && !temReparo) continue;
+        }
+        const r = porId[id] || (porId[id] = { id, nome: t.nome, feito: 0, nao: 0, pend: 0, dias: 0 });
         r.dias++;
         for (const p of PERIODOS) {
           const n = Number.isFinite(a[p.id]) ? a[p.id] : (t[p.id] || 0);
@@ -733,7 +747,7 @@ button { cursor: pointer; }
     }
     const media = (r) => (r.dias ? r.feito / r.dias : 0);
     const linhas = Object.values(porId).sort((x, y) => y.feito - x.feito || media(y) - media(x) || x.nome.localeCompare(y.nome, 'pt-BR'));
-    return { linhas, pend, comQuadro: dias.filter((d) => d.dia <= limite && !ehDomingo(d.dia)).length };
+    return { linhas, pend, comQuadro: dias.filter((d) => diaContaNoRelatorio(d.dia, limite)).length };
   }
   /** Média com duas casas, cortando (31 ÷ 6 = 5,16), como na planilha. */
   const fmtMedia = (feito, dias) => (dias ? (Math.floor((feito / dias) * 100 + 1e-9) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '0');
@@ -782,7 +796,7 @@ button { cursor: pointer; }
     folha.innerHTML = `<h2 class="rel-tit">${esc(tituloRel(f))}</h2>
       <table class="rel-tab">
         <thead><tr>${cols.map((c) => `<th scope="col">${cabecalhoRel(c)}</th>`).join('')}</tr></thead>
-        <tbody>${(rel.modo === 'dia' ? [...linhas].sort((x, y) => valoresRel(y)[0] - valoresRel(x)[0] || y.feito - x.feito || x.nome.localeCompare(y.nome, 'pt-BR')) : linhas).map((r) => `<tr><td>${esc(r.nome)}${r.excluido ? ' <span class="exc">(excluído)</span>' : ''}</td>${valoresRel(r).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${(rel.modo === 'dia' ? [...linhas].sort((x, y) => valoresRel(y)[0] - valoresRel(x)[0] || y.feito - x.feito || x.nome.localeCompare(y.nome, 'pt-BR')) : linhas).map((r) => `<tr><td>${esc(r.nome)}</td>${valoresRel(r).map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
         ${linhas.length > 1 ? `<tfoot><tr><td>Total</td>${totalRel(linhas).map((v) => `<td>${v}</td>`).join('')}</tr></tfoot>` : ''}
       </table>`;
   }
@@ -804,7 +818,7 @@ button { cursor: pointer; }
   }
   function moverRel(n) {
     const [a, m, d] = rel.ref.split('-').map(Number);
-    if (rel.modo === 'dia') rel.ref = diaUtil(somaDias(rel.ref, n), n);
+    if (rel.modo === 'dia') rel.ref = somaDias(rel.ref, n);
     else if (rel.modo === 'semana') rel.ref = somaDias(rel.ref, 7 * n);
     else { const x = new Date(a, m - 1 + n, 1); rel.ref = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-01`; }
     carregarRel();
@@ -813,7 +827,7 @@ button { cursor: pointer; }
     document.body.dataset.tela = tela;
     $('relatorio').hidden = tela !== 'rel';
     $('btnRelatorio').textContent = tela === 'rel' ? 'Voltar ao quadro' : 'Relatório';
-    if (tela === 'rel') { rel.ref = diaUtil(st.dia, 1); carregarRel(); }
+    if (tela === 'rel') { rel.ref = st.dia; carregarRel(); }
     window.scrollTo(0, 0);
   }
   $('btnRelatorio').onclick = () => abrirTela(document.body.dataset.tela === 'rel' ? 'quadro' : 'rel');
@@ -860,6 +874,7 @@ button { cursor: pointer; }
         st.equipeSalva = true;
       }
       render();
+      if (document.body.dataset.tela === 'rel') carregarRel();
     }, (e) => { if (e && e.code === 'permission-denied') aviso('Esta conta não tem permissão para ver as vagas. Peça ao administrador para liberar o seu e-mail.', 'erro'); });
     assinarDia();
     if (document.body.dataset.tela === 'rel') carregarRel();

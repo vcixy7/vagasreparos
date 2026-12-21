@@ -7,7 +7,7 @@ Os dados ficam salvos no Firestore. Dá para voltar em qualquer dia e ver o que 
 ## Como usar
 
 **Topo da página**
-- **‹ ›**, o calendário e **Hoje** escolhem o dia. Domingo a empresa não abre: ele é pulado e não entra nos relatórios.
+- **‹ ›**, o calendário e **Hoje** escolhem o dia. Domingo está disponível no calendário; entra nos relatórios a partir de 22/12/2026, sem recalcular as semanas antigas.
 - **Relatório** abre o relatório de reparos (veja abaixo). **Voltar ao quadro** fecha.
 - **Modo escuro / Modo claro** troca o tema. A escolha fica lembrada no navegador.
 
@@ -37,11 +37,11 @@ Tarde: (9) V e A (5) L
 
 Área sem vaga livre não aparece na mensagem. Período sem nenhuma vaga sai como `(0)`.
 
-**Equipe** muda o padrão de todos os dias: nome, horário, vagas de manhã e de tarde, área padrão de cada técnico e a lista de áreas. Também adiciona técnicos e **exclui**: toque em Excluir, depois em **Confirmar** (ou **Cancelar** para desistir) e em Salvar equipe. O técnico excluído some do quadro a partir do dia da exclusão, mas continua nos relatórios dos dias em que trabalhou. Se alguém com o mesmo nome for cadastrado de novo, o histórico volta a ficar junto. O que você muda no quadro com −, + e a chave vale só para o dia escolhido.
+**Equipe** muda o padrão de todos os dias: nome, horário, vagas de manhã e de tarde, área padrão de cada técnico e a lista de áreas. Também adiciona técnicos e **exclui**: toque em Excluir, depois em **Confirmar** (ou **Cancelar** para desistir) e em Salvar equipe. O técnico excluído some do quadro a partir do dia da exclusão, e deixa de entrar automaticamente nos dias posteriores à exclusão. Os relatórios históricos e reparos registrados continuam disponíveis; o texto “(excluído)” não é exibido. Se alguém com o mesmo nome for cadastrado de novo, o histórico volta a ficar junto. O que você muda no quadro com −, + e a chave vale só para o dia escolhido.
 
 ### Relatório
 
-Mostra, por **Dia**, **Semana** (segunda a sábado) ou **Mês**, só os técnicos que trabalharam no período:
+Mostra, por **Dia**, **Semana** (segunda a domingo a partir de 22/12/2026) ou **Mês**, os técnicos que trabalharam no período, mesmo que tenham sido excluídos depois:
 
 **Semana e Mês**
 
@@ -127,7 +127,7 @@ Para passar a exigir login:
 
 ## Como os dados ficam guardados (Firestore)
 
-- `config/equipe`: técnicos, horários, vagas padrão, área padrão de cada um e a lista de áreas. Se ainda não existir, a página usa a equipe inicial acima. Técnico novo guarda o dia em que entrou (`desde`); técnico excluído fica guardado com `excluido` e `excluidoEm`, para o relatório saber o nome.
+- `config/equipe`: técnicos, horários, vagas padrão, área padrão de cada um e a lista de áreas. Se ainda não existir, a página usa a equipe inicial acima. Técnico novo guarda o dia em que entrou (`desde`); técnico excluído fica guardado com `excluido` e `excluidoEm`, para preservar o histórico.
 - `dias/AAAA-MM-DD`: o que vale naquele dia, para cada técnico:
   - se trabalha (`ativo`);
   - quantas vagas tem na `manha` e na `tarde`;
